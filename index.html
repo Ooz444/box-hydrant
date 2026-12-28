@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HYDRANT &amp; SIAMESE GEDUNG DITJEN AHU by OoZ</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            scada: {
+              bg: '#ffffff',
+              surface: '#f8fafc',
+              card: '#ffffff',
+              panel: '#f1f5f9',
+              border: '#cbd5e1',
+              crimson: '#dc2626',
+              crimsonDark: '#b91c1c',
+              amber: '#d97706',
+              emerald: '#059669'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- QR Code Generator (qrcodejs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- HTML5 QR Code Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- Firebase App & Realtime Database SDK (Compat v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #ffffff;
+      color: #0f172a;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Unified Light-Mode Industrial SCADA Cards */
+    .glass-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      backdrop-filter: blur(10px);
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    .scada-grid-bg {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Unified Theme Pills & Accents */
+    .theme-pill {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .theme-btn-primary {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      color: #ffffff;
+      border: 1px solid #b91c1c;
+    }
+    .theme-btn-primary:hover {
+      background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    }
+    .theme-btn-secondary {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .theme-btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+
+    /* Splash Loading Bar (1s) */
+    @keyframes loadBar {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .animate-load-bar {
+      animation: loadBar 0.95s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #dc2626; }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print { display: none !important; }
+      #print-area { display: block !important; }
+      .print-sticker-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 12px !important;
+        page-break-inside: auto;
+      }
+      .print-sticker-card {
+        border: 2px solid #0f172a !important;
+        border-radius: 8px !important;
+        padding: 10px !important;
+        text-align: center !important;
+        page-break-inside: avoid;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .print-report-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 11px !important;
+      }
+      .print-report-table th,
+      .print-report-table td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 6px !important;
+        text-align: left !important;
+      }
+      .print-report-table th {
+        background: #b91c1c !important;
+        color: #ffffff !important;
+      }
+    }
+    #print-area { display: none; }
+
+    /* Toast Notification */
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast-item {
+      animation: slideIn 0.25s ease-out forwards;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* ===================== LOGIN SCREEN ANIMATIONS ===================== */
+    @keyframes loginCardEnter {
+      from { opacity: 0; transform: translateY(22px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .login-card-enter {
+      animation: loginCardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes loginAmbientPulse {
+      0% { transform: scale(1); opacity: 0.55; }
+      70% { transform: scale(1.38); opacity: 0; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    .login-emblem-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 1.25rem;
+      border: 2px solid #dc2626;
+      opacity: 0;
+      pointer-events: none;
+      animation: loginAmbientPulse 2.4s ease-out infinite;
+    }
+    @keyframes loginShake {
+      0%, 100% { transform: translateX(0); }
+      14% { transform: translateX(-10px); }
+      28% { transform: translateX(9px); }
+      42% { transform: translateX(-7px); }
+      56% { transform: translateX(6px); }
+      70% { transform: translateX(-3px); }
+      84% { transform: translateX(2px); }
+    }
+    .login-shake {
+      animation: loginShake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    @keyframes loginRippleSuccess {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+    .login-success-ripple {
+      position: absolute;
+      inset: -4px;
+      border-radius: 1.25rem;
+      border: 3px solid #16a34a;
+      animation: loginRippleSuccess 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none;
+    }
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+    .svg-check-path {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: drawStroke 0.45s cubic-bezier(0.65, 0, 0.45, 1) 0.08s forwards;
+    }
+    .svg-x-path {
+      stroke-dasharray: 32;
+      stroke-dashoffset: 32;
+      animation: drawStroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    @keyframes loginErrorSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .login-error-slide {
+      animation: loginErrorSlide 0.28s ease-out forwards;
+    }
+    @keyframes loginOverlayExit {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0; transform: scale(1.04); }
+    }
+    .login-overlay-exit {
+      animation: loginOverlayExit 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      pointer-events: none;
+    }
+    .login-card-success {
+      border-color: #16a34a !important;
+      box-shadow: 0 10px 30px rgba(22, 163, 74, 0.18) !important;
+    }
+    .login-card-error {
+      border-color: #dc2626 !important;
+      box-shadow: 0 10px 30px rgba(220, 38, 38, 0.18) !important;
+    }
+    .login-input-error {
+      border-color: #dc2626 !important;
+      background-color: #fef2f2 !important;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
+    }
+    .login-input-success {
+      border-color: #16a34a !important;
+      background-color: #f0fdf4 !important;
+    }
+  </style>
+</head>
+<body class="scada-grid-bg min-h-screen flex flex-col text-slate-900">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print"></div>
+
+  <!-- Print Area (Hidden on screen, visible on window.print()) -->
+  <div id="print-area"></div>
+
+  <!-- ===================== SPLASH SCREEN (1s) ===================== -->
+  <div id="splash-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white scada-grid-bg no-print px-6">
+    <div class="relative flex items-center justify-center mb-6">
+      <div class="w-24 h-24 rounded-2xl theme-btn-primary flex items-center justify-center shadow-xl shadow-red-600/20">
+        <span class="font-mono font-extrabold text-3xl tracking-tighter text-white">OoZ</span>
+      </div>
+      <div class="absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-white border border-red-200 shadow flex items-center justify-center">
+        <i class="fa-solid fa-fire-extinguisher text-red-600 text-sm"></i>
+      </div>
+    </div>
+    <h1 class="text-lg sm:text-2xl font-extrabold text-center tracking-wide text-slate-900 uppercase">
+      HYDRANT &amp; SIAMESE
+    </h1>
+    <p class="text-xs sm:text-sm font-mono text-red-600 tracking-widest mt-1 uppercase">
+      GEDUNG DITJEN AHU <span class="text-slate-500">by</span> <span class="text-slate-900 font-bold">OoZ</span>
+    </p>
+    <div class="w-60 sm:w-72 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-8 border border-slate-300">
+      <div class="h-full bg-gradient-to-r from-red-600 to-red-500 animate-load-bar"></div>
+    </div>
+    <p class="text-[11px] font-mono text-slate-500 mt-3 flex items-center gap-2">
+      <i class="fa-solid fa-circle-notch fa-spin text-red-600"></i>
+      INITIALIZING SCADA FIRE SYSTEM...
+    </p>
+  </div>
+
+  <!-- ===================== LOGIN PAGE ===================== -->
+  <div id="login-screen" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-white/95 scada-grid-bg p-4 no-print">
+    <div id="login-card" class="w-full max-w-md glass-card rounded-2xl p-6 sm:p-8 border border-slate-300 transition-all duration-300 login-card-enter">
+      <div class="flex flex-col items-center mb-6">
+        <div class="relative mb-4">
+          <div id="login-emblem-ring" class="login-emblem-ring"></div>
+          <div id="login-emblem" class="relative w-16 h-16 rounded-2xl theme-btn-primary flex items-center justify-center shadow-lg shadow-red-600/20 transition-all duration-300">
+            <span id="login-emblem-default" class="font-mono font-extrabold text-2xl text-white">OoZ</span>
+            <!-- Animated Success Checkmark SVG -->
+            <svg id="login-emblem-success" class="hidden w-9 h-9 text-white" viewBox="0 0 52 52" fill="none">
+              <path class="svg-check-path" d="M14 27L22 35L38 17" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <!-- Animated Error X SVG -->
+            <svg id="login-emblem-error" class="hidden w-8 h-8 text-white" viewBox="0 0 40 40" fill="none">
+              <path class="svg-x-path" d="M11 11L29 29" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
+              <path class="svg-x-path" d="M29 11L11 29" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" style="animation-delay:0.08s;" />
+            </svg>
+          </div>
+        </div>
+        <h2 class="text-lg font-extrabold text-slate-900 text-center tracking-wide">HYDRANT &amp; SIAMESE</h2>
+        <p class="text-xs font-mono text-red-600 uppercase tracking-widest mt-0.5">GEDUNG DITJEN AHU by OoZ</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">User ID</label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="login-userid" required autocomplete="username"
+              placeholder="Masukkan User ID"
+              class="w-full bg-white border border-slate-300 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+          <div class="relative">
+            <i id="login-lock-icon" class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm transition-colors"></i>
+            <input type="password" id="login-password" required autocomplete="current-password"
+              placeholder="Masukkan Password"
+              class="w-full bg-white border border-slate-300 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-xl pl-10 pr-11 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition" />
+            <button type="button" onclick="togglePasswordVisibility('login-password', this)"
+              class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900">
+              <i class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation text-red-600"></i>
+          <span id="login-error-text">User ID atau Password salah.</span>
+        </div>
+
+        <div id="login-success-msg" class="hidden text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 flex items-center gap-2 login-error-slide">
+          <i class="fa-solid fa-circle-check text-emerald-600"></i>
+          <span id="login-success-text">Akses diterima!</span>
+        </div>
+
+        <button type="submit" id="login-submit-btn"
+          class="w-full py-3 rounded-xl theme-btn-primary font-bold text-sm uppercase tracking-wider shadow-md shadow-red-600/20 transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Masuk Sistem</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] font-mono text-slate-500">
+        <span>OoZ App v2.0</span>
+        <span id="login-sync-badge" class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Memeriksa koneksi...
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN APPLICATION ===================== -->
+  <div id="main-app" class="hidden flex-1 flex flex-col no-print">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl theme-btn-primary flex items-center justify-center shrink-0 shadow-sm">
+            <span class="font-mono font-extrabold text-sm text-white">OoZ</span>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate tracking-wide">HYDRANT &amp; SIAMESE</h1>
+            <p class="text-[10px] font-mono text-red-600 truncate uppercase tracking-wider">DITJEN AHU by OoZ</p>
+          </div>
+        </div>
+
+        <!-- Status & User -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div id="sync-status-banner" title="Offline - Local Mode" class="hidden sm:flex items-center justify-center w-9 h-9 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 transition cursor-default">
+            <i class="fa-solid fa-cloud-slash text-sm"></i>
+          </div>
+          <div class="text-right hidden md:block">
+            <div id="header-user-name" class="text-xs font-bold text-slate-900 leading-tight">-</div>
+            <div id="header-user-role" class="text-[10px] font-mono text-red-600 uppercase">-</div>
+          </div>
+          <button onclick="handleLogout()" title="Keluar"
+            class="px-3 py-2 rounded-xl theme-btn-secondary text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-power-off text-red-600"></i>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Sync Indicator -->
+      <div id="sync-status-mobile" class="sm:hidden px-3 py-1 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] font-mono">
+        <span class="flex items-center justify-center text-amber-600" id="sync-mobile-badge" title="Offline - Local Mode">
+          <i class="fa-solid fa-cloud-slash text-xs"></i>
+        </span>
+        <span class="text-slate-500" id="header-user-mobile">-</span>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-7xl mx-auto px-2 sm:px-6 flex overflow-x-auto border-t border-slate-200 gap-1 bg-white">
+        <button data-tab="dashboard" class="nav-tab flex items-center gap-2 px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap border-b-2 border-red-600 text-red-600 transition">
+          <i class="fa-solid fa-chart-pie"></i> Dashboard
+        </button>
+        <button data-tab="inventory" class="nav-tab flex items-center gap-2 px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition">
+          <i class="fa-solid fa-boxes-stacked"></i> Daftar Unit
+        </button>
+        <button data-tab="scanner" class="nav-tab flex items-center gap-2 px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition">
+          <i class="fa-solid fa-qrcode"></i> Scan QR
+        </button>
+        <button data-tab="stickers" class="nav-tab flex items-center gap-2 px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition">
+          <i class="fa-solid fa-print"></i> Cetak Stiker
+        </button>
+        <button data-tab="reports" class="nav-tab flex items-center gap-2 px-3 sm:px-4 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition">
+          <i class="fa-solid fa-file-shield"></i> Laporan &amp; Sistem
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+      <!-- ================= TAB 1: DASHBOARD ================= -->
+      <section id="tab-dashboard" class="tab-content space-y-5">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="glass-card rounded-2xl p-4 border-l-4 border-l-red-600">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
+              <span>Total Unit</span>
+              <i class="fa-solid fa-layer-group text-red-600"></i>
+            </div>
+            <div id="kpi-total" class="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-1">IHB, OHB, Pilar &amp; Siamese</div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 border-l-4 border-l-emerald-600">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
+              <span>Kondisi Baik</span>
+              <i class="fa-solid fa-circle-check text-emerald-600"></i>
+            </div>
+            <div id="kpi-baik" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-700 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-1">Siap operasional</div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-600">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
+              <span>Perlu Perbaikan / Rusak</span>
+              <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+            </div>
+            <div id="kpi-issue" class="text-2xl sm:text-3xl font-extrabold font-mono text-amber-700 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-1">Butuh tindak lanjut</div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 border-l-4 border-l-red-600">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
+              <span>Kesiapan Sistem</span>
+              <i class="fa-solid fa-gauge-high text-red-600"></i>
+            </div>
+            <div id="kpi-readiness" class="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 mt-2">0%</div>
+            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden border border-slate-300">
+              <div id="kpi-readiness-bar" class="h-full bg-gradient-to-r from-red-600 to-emerald-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="category-breakdown"></div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.05)] flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <i class="fa-solid fa-chart-column text-red-600"></i> Distribusi per Kategori
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Jumlah unit terdaftar per kategori proteksi</p>
+              </div>
+              <span class="self-start sm:self-auto px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 uppercase">Bar Chart</span>
+            </div>
+            <div class="relative h-64 sm:h-72 w-full">
+              <canvas id="chart-location"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.05)] flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <i class="fa-solid fa-chart-pie text-red-600"></i> Status Operasional
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Distribusi kondisi operasional terkini</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 uppercase">Doughnut</span>
+            </div>
+            <div class="relative h-64 sm:h-72 w-full flex items-center justify-center">
+              <canvas id="chart-category"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Operational Insights Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Unit Perlu Perhatian -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.05)] flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Unit Perlu Perhatian
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Daftar unit berstatus Perlu Perbaikan atau Rusak</p>
+              </div>
+              <span id="attention-count-badge" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">0 Unit</span>
+            </div>
+            <div id="dashboard-attention-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Aktivitas Inspeksi Terbaru -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.05)] flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <i class="fa-solid fa-clock-rotate-left text-red-600"></i> Aktivitas Inspeksi Terbaru
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Riwayat pengecekan terakhir dari seluruh kategori</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 uppercase">Live Log</span>
+            </div>
+            <div id="dashboard-recent-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: DAFTAR UNIT (INVENTORY) ================= -->
+      <section id="tab-inventory" class="tab-content hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1">
+            <div class="relative flex-1 min-w-[200px]">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="search-inventory" oninput="renderInventory()" placeholder="Cari kode, lokasi, atau area..."
+                class="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-900 outline-none focus:border-red-600" />
+            </div>
+            <select id="filter-category" onchange="renderInventory()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none">
+              <option value="ALL">Semua Kategori</option>
+              <option value="IHB">IHB</option>
+              <option value="OHB">OHB</option>
+              <option value="Pilar">Pilar</option>
+              <option value="Siamese">Siamese</option>
+            </select>
+            <select id="filter-location" onchange="renderInventory()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none">
+              <option value="ALL">Semua Lokasi</option>
+            </select>
+            <select id="filter-status" onchange="renderInventory()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none">
+              <option value="ALL">Semua Status</option>
+              <option value="Baik">Baik</option>
+              <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+              <option value="Rusak">Rusak</option>
+            </select>
+          </div>
+          <button onclick="openAddUnitModal()"
+            class="px-4 py-2 rounded-xl theme-btn-primary text-xs font-bold uppercase flex items-center justify-center gap-1.5 shrink-0 transition">
+            <i class="fa-solid fa-plus"></i> Tambah Unit
+          </button>
+        </div>
+
+        <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- ================= TAB 3: SCAN QR ================= -->
+      <section id="tab-scanner" class="tab-content hidden space-y-4">
+        <div class="glass-card rounded-2xl p-5 max-w-lg mx-auto text-center space-y-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center justify-center gap-2">
+              <i class="fa-solid fa-qrcode text-red-600"></i> Scan QR Code Unit
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">Arahkan kamera ke stiker QR pada unit atau masukkan kode secara manual.</p>
+          </div>
+
+          <div id="qr-reader" class="w-full overflow-hidden rounded-xl border border-slate-300 bg-slate-100 min-h-[220px]"></div>
+
+          <div class="flex justify-center gap-2">
+            <button id="btn-start-scan" onclick="startScanner()"
+              class="px-4 py-2 rounded-xl theme-btn-primary text-xs font-bold uppercase flex items-center gap-2">
+              <i class="fa-solid fa-camera"></i> Mulai Kamera
+            </button>
+            <button id="btn-stop-scan" onclick="stopScanner()"
+              class="hidden px-4 py-2 rounded-xl theme-btn-secondary text-xs font-bold uppercase flex items-center gap-2">
+              <i class="fa-solid fa-stop text-red-600"></i> Berhenti
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 flex gap-2">
+            <input type="text" id="manual-qr-input" placeholder="Ketik kode unit (misal: IHB-L1-01)"
+              onkeydown="if(event.key==='Enter'){lookupUnitManual();}"
+              class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 uppercase outline-none focus:border-red-600" />
+            <button onclick="lookupUnitManual()" class="px-4 py-2 rounded-xl theme-btn-secondary text-xs font-bold uppercase">Cari</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: CETAK STIKER QR ================= -->
+      <section id="tab-stickers" class="tab-content hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-print text-red-600"></i> Cetak Stiker QR Unit
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Filter unit yang ingin dicetak dalam format grid stiker rapi.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="sticker-category" onchange="renderStickers()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none">
+              <option value="ALL">Semua Kategori</option>
+              <option value="IHB">IHB</option>
+              <option value="OHB">OHB</option>
+              <option value="Pilar">Pilar</option>
+              <option value="Siamese">Siamese</option>
+            </select>
+            <select id="sticker-location" onchange="renderStickers()"
+              class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none">
+              <option value="ALL">Semua Lokasi</option>
+            </select>
+            <button onclick="printStickers()"
+              class="px-4 py-2 rounded-xl theme-btn-primary text-xs font-bold uppercase flex items-center gap-2 transition">
+              <i class="fa-solid fa-print"></i> Cetak Stiker
+            </button>
+          </div>
+        </div>
+
+        <div id="sticker-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- ================= TAB 5: LAPORAN, BACKUP & USER ================= -->
+      <section id="tab-reports" class="tab-content hidden space-y-5">
+        <!-- Export Laporan -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+            <i class="fa-solid fa-file-export text-red-600"></i> Export Laporan Inspeksi
+          </h2>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="exportCSV()"
+              class="px-4 py-2.5 rounded-xl theme-btn-secondary text-xs font-bold uppercase flex items-center gap-2 transition">
+              <i class="fa-solid fa-file-csv text-sm text-emerald-600"></i> Export CSV / Excel
+            </button>
+            <button onclick="printReportPDF()"
+              class="px-4 py-2.5 rounded-xl theme-btn-primary text-xs font-bold uppercase flex items-center gap-2 transition">
+              <i class="fa-solid fa-file-pdf text-sm"></i> Cetak / Export PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Only Section: Backup/Restore/Reset -->
+        <div id="admin-backup-section" class="hidden glass-card rounded-2xl p-4 sm:p-5 space-y-4 border border-red-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-database text-red-600"></i> Backup, Restore &amp; Reset Database
+            </h2>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded theme-pill">ADMIN ONLY</span>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="backupJSON()"
+              class="px-4 py-2.5 rounded-xl theme-btn-secondary text-xs font-bold uppercase flex items-center gap-2 transition">
+              <i class="fa-solid fa-download text-red-600"></i> Backup JSON
+            </button>
+            <label class="cursor-pointer px-4 py-2.5 rounded-xl theme-btn-secondary text-xs font-bold uppercase flex items-center gap-2 transition">
+              <i class="fa-solid fa-upload text-red-600"></i> Restore JSON
+              <input type="file" id="restore-json-input" accept=".json" onchange="restoreJSON(event)" class="hidden" />
+            </label>
+            <button onclick="confirmResetData()"
+              class="px-4 py-2.5 rounded-xl bg-white hover:bg-red-600 text-red-600 hover:text-white border border-red-300 text-xs font-bold uppercase flex items-center gap-2 transition">
+              <i class="fa-solid fa-rotate-left"></i> Reset ke Data Awal
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Only Section: User Management -->
+        <div id="admin-users-section" class="hidden glass-card rounded-2xl p-4 sm:p-5 space-y-4 border border-slate-300">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-users-gear text-red-600"></i> Manajemen Pengguna
+            </h2>
+            <button onclick="openUserModal()"
+              class="px-3.5 py-2 rounded-xl theme-btn-primary text-xs font-bold uppercase flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-user-plus"></i> Tambah User
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-[11px] uppercase font-mono text-slate-500 border-b border-slate-200 bg-slate-50">
+                <tr>
+                  <th class="py-2.5 px-3">User ID</th>
+                  <th class="py-2.5 px-3">Nama Lengkap</th>
+                  <th class="py-2.5 px-3">Role</th>
+                  <th class="py-2.5 px-3">Password</th>
+                  <th class="py-2.5 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-3 px-4 text-center text-[11px] font-mono text-slate-500">
+      &copy; 2026 <span class="text-red-600 font-bold">OoZ App</span> &bull; HYDRANT &amp; SIAMESE GEDUNG DITJEN AHU
+    </footer>
+  </div>
+
+  <!-- ===================== MODAL: TAMBAH UNIT ===================== -->
+  <div id="modal-add-unit" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-md glass-card rounded-2xl p-5 border border-slate-300">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tambah Unit Baru</h3>
+        <button onclick="closeModal('modal-add-unit')" class="text-slate-400 hover:text-slate-900"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="form-add-unit" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Kode Unit *</label>
+          <input type="text" id="add-code" required placeholder="Misal: IHB-L3-02"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 uppercase outline-none focus:border-red-600" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Kategori *</label>
+          <select id="add-category" required
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-red-600">
+            <option value="IHB">IHB (Indoor Hydrant Box)</option>
+            <option value="OHB">OHB (Outdoor Hydrant Box)</option>
+            <option value="Pilar">Pilar Hydrant</option>
+            <option value="Siamese">Siamese Connection</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Lokasi *</label>
+          <select id="add-location" required
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-red-600"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Keterangan Titik / Area</label>
+          <input type="text" id="add-detail" placeholder="Misal: Koridor Barat dekat Lift"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-red-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-add-unit')" class="px-4 py-2 rounded-xl theme-btn-secondary text-xs font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl theme-btn-primary text-xs font-bold uppercase">Simpan Unit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: INSPEKSI CHECKLIST ===================== -->
+  <div id="modal-inspect" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print overflow-y-auto">
+    <div class="w-full max-w-xl glass-card rounded-2xl p-5 border border-slate-300 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between mb-4 border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+            <i class="fa-solid fa-clipboard-check text-red-600"></i> Checklist Inspeksi
+          </h3>
+          <p id="inspect-unit-subtitle" class="text-xs font-mono text-red-600 mt-0.5">-</p>
+        </div>
+        <button onclick="closeModal('modal-inspect')" class="text-slate-400 hover:text-slate-900"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <form id="form-inspect" class="space-y-4">
+        <input type="hidden" id="inspect-unit-id" />
+        <div id="inspect-checklist-items" class="space-y-2.5"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Catatan Inspeksi</label>
+          <textarea id="inspect-notes" rows="2" placeholder="Tambahkan catatan temuan atau tindakan..."
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-red-600"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <span class="text-[11px] font-mono text-slate-500">Petugas: <strong id="inspect-officer" class="text-slate-900">-</strong></span>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-inspect')" class="px-4 py-2 rounded-xl theme-btn-secondary text-xs font-bold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white uppercase">Simpan Hasil</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: DETAIL & RIWAYAT (HISTORY CARD) ===================== -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print overflow-y-auto">
+    <div class="w-full max-w-2xl glass-card rounded-2xl p-5 border border-slate-300 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between mb-4 border-b border-slate-200 pb-3">
+        <div>
+          <h3 id="history-title" class="text-base font-extrabold text-slate-900 font-mono">-</h3>
+          <p id="history-subtitle" class="text-xs text-slate-500 mt-0.5">-</p>
+        </div>
+        <button onclick="closeModal('modal-history')" class="text-slate-400 hover:text-slate-900"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div id="history-meta" class="flex flex-wrap items-center gap-2 mb-4"></div>
+      <div class="flex justify-end mb-3">
+        <button id="history-btn-inspect" class="px-3.5 py-2 rounded-xl theme-btn-primary text-white text-xs font-bold uppercase flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-clipboard-check"></i> Lakukan Inspeksi Baru
+        </button>
+      </div>
+
+      <h4 class="text-xs font-bold uppercase text-slate-500 tracking-wider mb-2">Riwayat Inspeksi (History Card Digital)</h4>
+      <div id="history-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: QR CODE SINGLE ===================== -->
+  <div id="modal-qr" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-xs glass-card rounded-2xl p-5 text-center border border-slate-300">
+      <div class="flex justify-between items-center mb-3">
+        <span class="text-xs font-mono font-bold text-red-600">OoZ QR TAG</span>
+        <button onclick="closeModal('modal-qr')" class="text-slate-400 hover:text-slate-900"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="bg-white p-3 rounded-xl border border-slate-200 inline-block mb-3">
+        <div id="modal-qr-canvas"></div>
+      </div>
+      <h4 id="modal-qr-code" class="text-base font-extrabold font-mono text-slate-900">-</h4>
+      <p id="modal-qr-info" class="text-xs text-slate-500 mt-0.5">-</p>
+      <button onclick="closeModal('modal-qr')" class="mt-4 w-full py-2 rounded-xl theme-btn-secondary text-xs font-bold text-slate-900 uppercase">Tutup</button>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: USER (ADMIN) ===================== -->
+  <div id="modal-user" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-md glass-card rounded-2xl p-5 border border-slate-300">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-user-title" class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tambah User</h3>
+        <button onclick="closeModal('modal-user')" class="text-slate-400 hover:text-slate-900"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="form-user" class="space-y-3">
+        <input type="hidden" id="user-edit-mode" value="" />
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">User ID *</label>
+          <input type="text" id="user-id" required placeholder="tanpa spasi"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 outline-none focus:border-red-600" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Nama Lengkap *</label>
+          <input type="text" id="user-name" required placeholder="Nama petugas / admin"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-red-600" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Role *</label>
+          <select id="user-role" required
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-red-600">
+            <option value="Petugas">Petugas</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Password *</label>
+          <div class="relative">
+            <input type="password" id="user-password" required
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 pr-10 py-2 text-sm text-slate-900 outline-none focus:border-red-600" />
+            <button type="button" onclick="togglePasswordVisibility('user-password', this)"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900">
+              <i class="fa-solid fa-eye text-xs"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-user')" class="px-4 py-2 rounded-xl theme-btn-secondary text-xs font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl theme-btn-primary text-xs font-bold uppercase">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== APPLICATION LOGIC ===================== -->
+  <script>
+    /* ============================================================
+       KONSTANTA & KONFIGURASI
+    ============================================================ */
+    const STORAGE_KEY_DATA = 'ooz_hydrant_ditjen_ahu_data_v1';
+    const STORAGE_KEY_USERS = 'ooz_hydrant_ditjen_ahu_users_v1';
+    const STORAGE_KEY_SESSION = 'ooz_hydrant_ditjen_ahu_session_v1';
+    const FIREBASE_NODE = 'hydrant_ditjen_ahu';
+
+    // Konfigurasi Firebase RTDB (Project ooz-project-25a87)
+    // Jika API Key belum lengkap / gagal koneksi dalam 8 detik, otomatis fallback ke localStorage
+    const firebaseConfig = {
+      apiKey: "AIzaSyDummyKeyForFallbackOoZProject25a87",
+      authDomain: "ooz-project-25a87.firebaseapp.com",
+      databaseURL: "https://ooz-project-25a87-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ooz-project-25a87",
+      storageBucket: "ooz-project-25a87.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:ooz25a87"
+    };
+
+    const LOCATIONS = [
+      'Basement', 'Lantai 1', 'Lantai 2', 'Lantai 3', 'Lantai 4',
+      'Lantai 5', 'Lantai 6', 'Lantai 7', 'Lantai 8', 'Lantai 9',
+      'G.2000 KVA', 'Eksternal / Area Luar', 'Gedung Arsip'
+    ];
+
+    const CHECKLIST_TEMPLATES = {
+      IHB: [
+        'Kondisi Box / Pintu & Kaca',
+        'Fire Hose (Selang) 1.5"',
+        'Nozzle / Jet Spray',
+        'Valve / Landing Valve & Kopling',
+        'Kunci / Akses & Signage',
+        'Kebersihan & Area Bebas Halangan'
+      ],
+      OHB: [
+        'Kondisi Box / Pintu & Cat',
+        'Fire Hose (Selang) 2.5"',
+        'Nozzle 2.5"',
+        'Kunci Box / Hydrant Key',
+        'Kopling & Seal Karet',
+        'Kebersihan & Akses'
+      ],
+      Pilar: [
+        'Kondisi Fisik & Cat Pilar',
+        'Outlet / Valve Utama (Kran)',
+        'Penutup Outlet (Cap) & Rantai',
+        'Kunci Pilar / Spindle',
+        'Tekanan Air / Uji Siram & Tidak Bocor',
+        'Akses & Bebas Halangan'
+      ],
+      Siamese: [
+        'Kondisi Fisik & Cat',
+        'Inlet Valve & Kopling (Kiri/Kanan)',
+        'Penutup Inlet (Cap) & Rantai',
+        'Clapper / Check Valve (Berfungsi)',
+        'Pipa & Sambungan (Tidak Bocor/Karat)',
+        'Akses Armada Damkar & Signage'
+      ]
+    };
+
+    const CATEGORY_META = {
+      IHB: { label: 'Indoor Hydrant Box', short: 'IHB', icon: 'fa-box-open' },
+      OHB: { label: 'Outdoor Hydrant Box', short: 'OHB', icon: 'fa-cube' },
+      Pilar: { label: 'Pilar Hydrant', short: 'Pilar', icon: 'fa-fire-hydrant' },
+      Siamese: { label: 'Siamese Connection', short: 'Siamese', icon: 'fa-code-branch' }
+    };
+
+    // Akun Default (tidak ditampilkan di layar login)
+    const DEFAULT_USERS = [
+      { id: 'admin', name: 'Administrator OoZ', role: 'Administrator', password: 'admin123' },
+      { id: 'teknisi', name: 'Teknisi Lapangan', role: 'Petugas', password: 'teknisi123' }
+    ];
+
+    // Seed Data Awal Realistis
+    function createSeedUnits() {
+      const today = new Date().toISOString().split('T')[0];
+      const makeHistory = (cat, status, officer, note) => [{
+        date: today,
+        officer,
+        status,
+        note,
+        items: CHECKLIST_TEMPLATES[cat].map((label, i) => ({
+          label,
+          result: status === 'Baik' ? 'Baik' : (i === 1 ? status : 'Baik')
+        }))
+      }];
+
+      return [
+        { id: 'u1', code: 'IHB-B1-01', category: 'IHB', location: 'Basement', detail: 'Area Parkir Barat', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Kondisi prima dan bersih.') },
+        { id: 'u2', code: 'IHB-L1-01', category: 'IHB', location: 'Lantai 1', detail: 'Lobby Utama Timur', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Lengkap & siap pakai.') },
+        { id: 'u3', code: 'IHB-L2-01', category: 'IHB', location: 'Lantai 2', detail: 'Koridor Lift Tengah', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Normal.') },
+        { id: 'u4', code: 'IHB-L3-01', category: 'IHB', location: 'Lantai 3', detail: 'Koridor Barat', status: 'Perlu Perbaikan', lastInspect: today, history: makeHistory('IHB', 'Perlu Perbaikan', 'Teknisi Lapangan', 'Selang 1.5" perlu pengecekan gulungan & seal.') },
+        { id: 'u5', code: 'IHB-L4-01', category: 'IHB', location: 'Lantai 4', detail: 'Dekat Tangga Darurat', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Baik.') },
+        { id: 'u6', code: 'IHB-L5-01', category: 'IHB', location: 'Lantai 5', detail: 'Koridor Timur', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Baik.') },
+        { id: 'u7', code: 'IHB-L6-01', category: 'IHB', location: 'Lantai 6', detail: 'Koridor Lift', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Baik.') },
+        { id: 'u8', code: 'IHB-L7-01', category: 'IHB', location: 'Lantai 7', detail: 'Koridor Barat', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Baik.') },
+        { id: 'u9', code: 'IHB-L8-01', category: 'IHB', location: 'Lantai 8', detail: 'Ruang Tunggu', status: 'Rusak', lastInspect: today, history: makeHistory('IHB', 'Rusak', 'Teknisi Lapangan', 'Kaca box retak dan nozzle perlu diganti.') },
+        { id: 'u10', code: 'IHB-L9-01', category: 'IHB', location: 'Lantai 9', detail: 'Dekat Ruang Rapat', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Baik.') },
+        { id: 'u11', code: 'IHB-GA-01', category: 'IHB', location: 'Gedung Arsip', detail: 'Pintu Masuk Arsip', status: 'Baik', lastInspect: today, history: makeHistory('IHB', 'Baik', 'Teknisi Lapangan', 'Baik.') },
+        { id: 'u12', code: 'OHB-EXT-01', category: 'OHB', location: 'Eksternal / Area Luar', detail: 'Halaman Depan Kiri', status: 'Baik', lastInspect: today, history: makeHistory('OHB', 'Baik', 'Teknisi Lapangan', 'Siap operasional.') },
+        { id: 'u13', code: 'OHB-EXT-02', category: 'OHB', location: 'Eksternal / Area Luar', detail: 'Samping G.2000 KVA', status: 'Perlu Perbaikan', lastInspect: today, history: makeHistory('OHB', 'Perlu Perbaikan', 'Teknisi Lapangan', 'Cat box mulai pudar, perlu pengecatan ulang.') },
+        { id: 'u14', code: 'OHB-G2K-01', category: 'OHB', location: 'G.2000 KVA', detail: 'Sisi Utara Trafo', status: 'Baik', lastInspect: today, history: makeHistory('OHB', 'Baik', 'Teknisi Lapangan', 'Akses bebas halangan.') },
+        { id: 'u15', code: 'PLR-EXT-01', category: 'Pilar', location: 'Eksternal / Area Luar', detail: 'Gerbang Utama', status: 'Baik', lastInspect: today, history: makeHistory('Pilar', 'Baik', 'Teknisi Lapangan', 'Tekanan uji siram baik.') },
+        { id: 'u16', code: 'PLR-EXT-02', category: 'Pilar', location: 'Eksternal / Area Luar', detail: 'Sisi Timur Gedung', status: 'Baik', lastInspect: today, history: makeHistory('Pilar', 'Baik', 'Teknisi Lapangan', 'Tidak ada kebocoran.') },
+        { id: 'u17', code: 'PLR-GA-01', category: 'Pilar', location: 'Gedung Arsip', detail: 'Halaman Gedung Arsip', status: 'Baik', lastInspect: today, history: makeHistory('Pilar', 'Baik', 'Teknisi Lapangan', 'Cap dan rantai lengkap.') },
+        { id: 'u18', code: 'SMS-EXT-01', category: 'Siamese', location: 'Eksternal / Area Luar', detail: 'Fasad Depan Gedung Utama', status: 'Baik', lastInspect: today, history: makeHistory('Siamese', 'Baik', 'Teknisi Lapangan', 'Clapper valve berfungsi baik.') },
+        { id: 'u19', code: 'SMS-EXT-02', category: 'Siamese', location: 'Eksternal / Area Luar', detail: 'Akses Damkar Selatan', status: 'Baik', lastInspect: today, history: makeHistory('Siamese', 'Baik', 'Teknisi Lapangan', 'Signage jelas, akses terbuka.') }
+      ];
+    }
+
+    /* ============================================================
+       STATE & DATABASE
+    ============================================================ */
+    let units = [];
+    let users = [];
+    let currentUser = null;
+    let db = null;
+    let isOnline = false;
+    let chartLocation = null;
+    let chartCategory = null;
+    let html5QrScanner = null;
+    let isScanning = false;
+
+    function loadLocalState() {
+      try {
+        const rawUnits = localStorage.getItem(STORAGE_KEY_DATA);
+        units = rawUnits ? JSON.parse(rawUnits) : createSeedUnits();
+        if (!rawUnits) localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(units));
+
+        const rawUsers = localStorage.getItem(STORAGE_KEY_USERS);
+        users = rawUsers ? JSON.parse(rawUsers) : [...DEFAULT_USERS];
+        if (!rawUsers) localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+      } catch (e) {
+        units = createSeedUnits();
+        users = [...DEFAULT_USERS];
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(units));
+      if (isOnline && db) {
+        db.ref(`${FIREBASE_NODE}/units`).set(units).catch(() => {});
+      }
+    }
+
+    function saveUsers() {
+      localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+      if (isOnline && db) {
+        db.ref(`${FIREBASE_NODE}/users`).set(users).catch(() => {});
+      }
+    }
+
+    function setSyncStatus(online, text) {
+      isOnline = online;
+      const iconClass = online ? 'fa-cloud' : 'fa-cloud-slash';
+      const dotColor = online ? 'bg-emerald-500' : 'bg-amber-500';
+      const textColor = online ? 'text-emerald-600' : 'text-amber-600';
+      const badgeClass = online
+        ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+        : 'bg-amber-500/10 text-amber-600 border-amber-500/30';
+
+      const banner = document.getElementById('sync-status-banner');
+      if (banner) {
+        banner.title = text;
+        banner.setAttribute('aria-label', text);
+        banner.className = `hidden sm:flex items-center justify-center w-9 h-9 rounded-xl border transition cursor-default ${badgeClass}`;
+        banner.innerHTML = `<i class="fa-solid ${iconClass} text-sm"></i>`;
+      }
+      const mob = document.getElementById('sync-mobile-badge');
+      if (mob) {
+        mob.title = text;
+        mob.setAttribute('aria-label', text);
+        mob.className = `flex items-center justify-center ${textColor}`;
+        mob.innerHTML = `<i class="fa-solid ${iconClass} text-xs"></i>`;
+      }
+      const loginBadge = document.getElementById('login-sync-badge');
+      if (loginBadge) {
+        loginBadge.title = text;
+        loginBadge.className = `flex items-center gap-1.5 ${textColor}`;
+        loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><i class="fa-solid ${iconClass} text-xs"></i>`;
+      }
+    }
+
+    function initFirebaseWithTimeout() {
+      setSyncStatus(false, 'Offline - Local Mode');
+      if (typeof firebase === 'undefined') return;
+
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          setSyncStatus(false, 'Offline - Local Mode');
+        }
+      }, 8000);
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.database();
+        const connRef = db.ref('.info/connected');
+        connRef.on('value', (snap) => {
+          if (snap.val() === true) {
+            settled = true;
+            clearTimeout(timer);
+            setSyncStatus(true, 'Online - Firebase Sync');
+            db.ref(FIREBASE_NODE).once('value').then((s) => {
+              const val = s.val();
+              if (val && Array.isArray(val.units)) {
+                units = val.units;
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(units));
+              }
+              if (val && Array.isArray(val.users)) {
+                users = val.users;
+                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+              }
+              refreshAllViews();
+            }).catch(() => {});
+          }
+        });
+      } catch (e) {
+        settled = true;
+        clearTimeout(timer);
+        setSyncStatus(false, 'Offline - Local Mode');
+      }
+    }
+
+    /* ============================================================
+       UI HELPERS
+    ============================================================ */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        error: 'bg-red-50 border-red-300 text-red-900',
+        warning: 'bg-amber-50 border-amber-300 text-amber-900',
+        info: 'bg-white border-slate-300 text-slate-900'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-item px-4 py-3 rounded-xl border text-xs font-semibold shadow-lg flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-600' : type === 'error' ? 'fa-circle-xmark text-red-600' : 'fa-circle-info text-red-600'}"></i><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-solid fa-eye-slash text-sm';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-solid fa-eye text-sm';
+      }
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Baik') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (status === 'Perlu Perbaikan') return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-red-50 text-red-700 border-red-200';
+    }
+
+    function getCategoryBadgeClass() {
+      return 'theme-pill';
+    }
+
+    function getCategoryBadgeClass(cat) {
+      if (cat === 'IHB') return 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
+      if (cat === 'OHB') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+      if (cat === 'Pilar') return 'bg-red-500/15 text-red-400 border-red-500/30';
+      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+    }
+
+    function populateLocationSelects() {
+      const ids = ['filter-location', 'sticker-location', 'add-location'];
+      ids.forEach((id) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const isFilter = id !== 'add-location';
+        sel.innerHTML = isFilter ? '<option value="ALL">Semua Lokasi</option>' : '';
+        LOCATIONS.forEach((loc) => {
+          const opt = document.createElement('option');
+          opt.value = loc;
+          opt.textContent = loc;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    /* ============================================================
+       AUTENTIKASI & ROLE (DENGAN ANIMASI)
+    ============================================================ */
+    let loginErrorTimer = null;
+    let isLoginBusy = false;
+
+    function resetLoginVisualState() {
+      const card = document.getElementById('login-card');
+      const emblem = document.getElementById('login-emblem');
+      const ring = document.getElementById('login-emblem-ring');
+      const defEl = document.getElementById('login-emblem-default');
+      const okEl = document.getElementById('login-emblem-success');
+      const errEl = document.getElementById('login-emblem-error');
+      const uidEl = document.getElementById('login-userid');
+      const pwdEl = document.getElementById('login-password');
+      const lockIcon = document.getElementById('login-lock-icon');
+      const errBox = document.getElementById('login-error');
+      const okBox = document.getElementById('login-success-msg');
+      const btn = document.getElementById('login-submit-btn');
+
+      card.classList.remove('login-shake', 'login-card-error', 'login-card-success');
+      emblem.classList.remove('!bg-emerald-600', '!border-emerald-600', '!shadow-emerald-600/30');
+      emblem.style.background = '';
+      emblem.style.borderColor = '';
+      ring.className = 'login-emblem-ring';
+      defEl.classList.remove('hidden');
+      okEl.classList.add('hidden');
+      errEl.classList.add('hidden');
+      uidEl.classList.remove('login-input-error', 'login-input-success');
+      pwdEl.classList.remove('login-input-error', 'login-input-success');
+      uidEl.disabled = false;
+      pwdEl.disabled = false;
+      lockIcon.classList.remove('text-red-600', 'text-emerald-600');
+      lockIcon.classList.add('text-slate-400');
+      errBox.classList.add('hidden');
+      errBox.classList.remove('login-error-slide');
+      okBox.classList.add('hidden');
+      btn.disabled = false;
+      btn.className = 'w-full py-3 rounded-xl theme-btn-primary font-bold text-sm uppercase tracking-wider shadow-md shadow-red-600/20 transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2';
+      btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk Sistem</span>';
+      isLoginBusy = false;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (isLoginBusy) return;
+      if (loginErrorTimer) {
+        clearTimeout(loginErrorTimer);
+        loginErrorTimer = null;
+      }
+
+      const uidEl = document.getElementById('login-userid');
+      const pwdEl = document.getElementById('login-password');
+      const btn = document.getElementById('login-submit-btn');
+      const uid = uidEl.value.trim();
+      const pwd = pwdEl.value;
+
+      // Loading state
+      isLoginBusy = true;
+      uidEl.disabled = true;
+      pwdEl.disabled = true;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Memverifikasi...</span>';
+
+      setTimeout(() => {
+        const found = users.find((u) => u.id === uid && u.password === pwd);
+
+        const card = document.getElementById('login-card');
+        const emblem = document.getElementById('login-emblem');
+        const ring = document.getElementById('login-emblem-ring');
+        const defEl = document.getElementById('login-emblem-default');
+        const okEl = document.getElementById('login-emblem-success');
+        const errEl = document.getElementById('login-emblem-error');
+        const lockIcon = document.getElementById('login-lock-icon');
+        const errBox = document.getElementById('login-error');
+        const okBox = document.getElementById('login-success-msg');
+        const okText = document.getElementById('login-success-text');
+
+        if (!found) {
+          // Error Animation (Login Salah)
+          card.classList.remove('login-shake');
+          void card.offsetWidth; // trigger reflow
+          card.classList.add('login-shake', 'login-card-error');
+          uidEl.classList.add('login-input-error');
+          pwdEl.classList.add('login-input-error');
+          lockIcon.classList.remove('text-slate-400');
+          lockIcon.classList.add('text-red-600');
+
+          defEl.classList.add('hidden');
+          okEl.classList.add('hidden');
+          errEl.classList.remove('hidden');
+
+          errBox.classList.remove('hidden', 'login-error-slide');
+          void errBox.offsetWidth;
+          errBox.classList.add('login-error-slide');
+
+          btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Akses Ditolak</span>';
+          pwdEl.disabled = false;
+          uidEl.disabled = false;
+          pwdEl.value = '';
+          pwdEl.focus();
+
+          loginErrorTimer = setTimeout(() => {
+            resetLoginVisualState();
+          }, 1500);
+          return;
+        }
+
+        // Success Animation (Login Benar)
+        currentUser = { id: found.id, name: found.name, role: found.role };
+        localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentUser));
+
+        card.classList.remove('login-card-error', 'login-shake');
+        card.classList.add('login-card-success');
+        uidEl.classList.add('login-input-success');
+        pwdEl.classList.add('login-input-success');
+        lockIcon.classList.remove('text-slate-400', 'text-red-600');
+        lockIcon.classList.add('text-emerald-600');
+
+        emblem.style.background = 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)';
+        emblem.style.borderColor = '#15803d';
+        ring.className = 'login-success-ripple';
+
+        defEl.classList.add('hidden');
+        errEl.classList.add('hidden');
+        okEl.classList.remove('hidden');
+
+        errBox.classList.add('hidden');
+        okText.textContent = `Selamat datang, ${currentUser.name} (${currentUser.role})`;
+        okBox.classList.remove('hidden');
+
+        btn.className = 'w-full py-3 rounded-xl bg-emerald-600 border border-emerald-700 text-white font-bold text-sm uppercase tracking-wider shadow-md shadow-emerald-600/25 transition-all duration-300 flex items-center justify-center gap-2';
+        btn.innerHTML = '<i class="fa-solid fa-check"></i><span>Akses Diterima ✓</span>';
+
+        setTimeout(() => {
+          const loginScreen = document.getElementById('login-screen');
+          loginScreen.classList.add('login-overlay-exit');
+          setTimeout(() => {
+            loginScreen.classList.remove('login-overlay-exit');
+            enterApp();
+            resetLoginVisualState();
+            showToast(`Selamat datang, ${currentUser.name}`, 'success');
+          }, 420);
+        }, 900);
+      }, 450);
+    });
+
+    function handleLogout() {
+      stopScanner();
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      document.getElementById('main-app').classList.add('hidden');
+      const loginScreen = document.getElementById('login-screen');
+      const card = document.getElementById('login-card');
+      resetLoginVisualState();
+      loginScreen.classList.remove('hidden');
+      card.classList.remove('login-card-enter');
+      void card.offsetWidth;
+      card.classList.add('login-card-enter');
+      document.getElementById('login-password').value = '';
+    }
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      document.getElementById('header-user-name').textContent = currentUser.name;
+      document.getElementById('header-user-role').textContent = currentUser.role;
+      document.getElementById('header-user-mobile').textContent = `${currentUser.name} (${currentUser.role})`;
+
+      const isAdmin = currentUser.role === 'Administrator';
+      document.getElementById('admin-backup-section').classList.toggle('hidden', !isAdmin);
+      document.getElementById('admin-users-section').classList.toggle('hidden', !isAdmin);
+
+      refreshAllViews();
+    }
+
+    /* ============================================================
+       NAVIGASI TAB
+    ============================================================ */
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        if (target !== 'scanner') stopScanner();
+
+        document.querySelectorAll('.nav-tab').forEach((b) => {
+          b.classList.remove('border-red-600', 'text-red-600');
+          b.classList.add('border-transparent', 'text-slate-500');
+        });
+        btn.classList.add('border-red-600', 'text-red-600');
+        btn.classList.remove('border-transparent', 'text-slate-500');
+
+        document.querySelectorAll('.tab-content').forEach((sec) => sec.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+        if (target === 'dashboard') renderDashboard();
+        if (target === 'inventory') renderInventory();
+        if (target === 'stickers') renderStickers();
+        if (target === 'reports') renderUsersTable();
+      });
+    });
+
+    function refreshAllViews() {
+      renderDashboard();
+      renderInventory();
+      renderStickers();
+      if (currentUser && currentUser.role === 'Administrator') {
+        renderUsersTable();
+      }
+    }
+
+    /* ============================================================
+       DASHBOARD & CHART.JS
+    ============================================================ */
+    function renderDashboard() {
+      const total = units.length;
+      const baik = units.filter((u) => u.status === 'Baik').length;
+      const issue = total - baik;
+      const readiness = total ? Math.round((baik / total) * 100) : 0;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-baik').textContent = baik;
+      document.getElementById('kpi-issue').textContent = issue;
+      document.getElementById('kpi-readiness').textContent = `${readiness}%`;
+      document.getElementById('kpi-readiness-bar').style.width = `${readiness}%`;
+
+      // Breakdown per Kategori (Unified Theme)
+      const breakdownEl = document.getElementById('category-breakdown');
+      breakdownEl.innerHTML = '';
+      ['IHB', 'OHB', 'Pilar', 'Siamese'].forEach((cat) => {
+        const meta = CATEGORY_META[cat];
+        const list = units.filter((u) => u.category === cat);
+        const ok = list.filter((u) => u.status === 'Baik').length;
+        const card = document.createElement('div');
+        card.className = 'glass-card rounded-2xl p-3.5 flex items-center justify-between border border-slate-200 hover:border-red-400 transition';
+        card.innerHTML = `
+          <div>
+            <div class="text-[11px] font-mono text-slate-500 uppercase">${meta.short}</div>
+            <div class="text-xl font-extrabold font-mono text-slate-900">${list.length}</div>
+            <div class="text-[10px] text-emerald-700 font-medium">${ok} Baik</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600">
+            <i class="fa-solid ${meta.icon} text-lg"></i>
+          </div>
+        `;
+        breakdownEl.appendChild(card);
+      });
+
+      renderCharts();
+      renderDashboardInsights();
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+
+      // Global refined Chart.js defaults (set individual animation props for Chart.js v4)
+      Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+      Chart.defaults.color = '#64748b';
+      Chart.defaults.animation.duration = 700;
+      Chart.defaults.animation.easing = 'easeOutQuart';
+
+      // 1. Bar Chart: Distribusi per Kategori
+      const locCanvas = document.getElementById('chart-location');
+      if (locCanvas) {
+        if (chartLocation) {
+          chartLocation.destroy();
+          chartLocation = null;
+        }
+        const ctxBar = locCanvas.getContext('2d');
+        const categories = ['IHB', 'OHB', 'Pilar', 'Siamese'];
+        const counts = categories.map((cat) => units.filter((u) => u.category === cat).length);
+
+        const gradient = ctxBar.createLinearGradient(0, 0, 0, 260);
+        gradient.addColorStop(0, '#dc2626');
+        gradient.addColorStop(1, '#f87171');
+
+        chartLocation = new Chart(ctxBar, {
+          type: 'bar',
+          data: {
+            labels: ['IHB', 'OHB', 'Pilar Hydrant', 'Siamese'],
+            datasets: [{
+              label: 'Jumlah Unit',
+              data: counts,
+              backgroundColor: gradient,
+              hoverBackgroundColor: '#b91c1c',
+              borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
+              borderSkipped: 'bottom',
+              maxBarThickness: 54
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#ffffff',
+                bodyColor: '#e2e8f0',
+                padding: 12,
+                cornerRadius: 10,
+                displayColors: false,
+                callbacks: {
+                  label: (ctx) => {
+                    const total = units.length || 1;
+                    const pct = Math.round((ctx.parsed.y / total) * 100);
+                    return `${ctx.parsed.y} Unit (${pct}%)`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                border: { display: false },
+                ticks: { color: '#334155', font: { weight: '600', size: 11 } }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 0, color: '#64748b', font: { size: 11 } },
+                grid: { color: '#e2e8f0', tickBorderDash: [4, 4] },
+                border: { display: false, dash: [4, 4] }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Doughnut Chart: Status Operasional
+      const catCanvas = document.getElementById('chart-category');
+      if (catCanvas) {
+        if (chartCategory) {
+          chartCategory.destroy();
+          chartCategory = null;
+        }
+        const ctxDoughnut = catCanvas.getContext('2d');
+        const baikCount = units.filter((u) => u.status === 'Baik').length;
+        const perbaikanCount = units.filter((u) => u.status === 'Perlu Perbaikan').length;
+        const rusakCount = units.filter((u) => u.status === 'Rusak').length;
+        const totalUnits = units.length;
+
+        const centerTextPlugin = {
+          id: 'centerTotalText',
+          afterDraw(chart) {
+            const { ctx, chartArea: { left, right, top, bottom } } = chart;
+            const cx = (left + right) / 2;
+            const cy = (top + bottom) / 2;
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = "800 26px 'JetBrains Mono', monospace";
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(String(totalUnits), cx, cy - 6);
+            ctx.font = "700 9px 'Inter', sans-serif";
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('TOTAL UNIT', cx, cy + 14);
+            ctx.restore();
+          }
+        };
+
+        chartCategory = new Chart(ctxDoughnut, {
+          type: 'doughnut',
+          data: {
+            labels: ['Baik', 'Perlu Perbaikan', 'Rusak'],
+            datasets: [{
+              data: [baikCount, perbaikanCount, rusakCount],
+              backgroundColor: ['#059669', '#d97706', '#dc2626'],
+              hoverOffset: 6,
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  usePointStyle: true,
+                  pointStyle: 'circle',
+                  padding: 14,
+                  color: '#334155',
+                  font: { size: 11, weight: '600' }
+                }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#ffffff',
+                bodyColor: '#e2e8f0',
+                padding: 12,
+                cornerRadius: 10,
+                callbacks: {
+                  label: (ctx) => {
+                    const total = totalUnits || 1;
+                    const pct = Math.round((ctx.parsed / total) * 100);
+                    return ` ${ctx.label}: ${ctx.parsed} Unit (${pct}%)`;
+                  }
+                }
+              }
+            }
+          },
+          plugins: [centerTextPlugin]
+        });
+      }
+    }
+
+    function renderDashboardInsights() {
+      // 1. Unit Perlu Perhatian (Perlu Perbaikan / Rusak)
+      const attentionList = units.filter((u) => u.status !== 'Baik');
+      const attBadge = document.getElementById('attention-count-badge');
+      if (attBadge) attBadge.textContent = `${attentionList.length} Unit`;
+
+      const attEl = document.getElementById('dashboard-attention-list');
+      if (attEl) {
+        attEl.innerHTML = '';
+        if (attentionList.length === 0) {
+          attEl.innerHTML = `
+            <div class="text-center py-8 text-xs text-emerald-700 bg-emerald-50/70 border border-dashed border-emerald-200 rounded-xl">
+              <i class="fa-solid fa-circle-check text-emerald-600 text-lg mb-1 block"></i>
+              Semua unit dalam kondisi Baik &amp; siap operasional.
+            </div>`;
+        } else {
+          attentionList.forEach((u) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-red-300 transition';
+            const lastNote = (u.history && u.history[0] && u.history[0].note) ? u.history[0].note : (u.detail || '-');
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-extrabold text-xs text-slate-900">${u.code}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border ${getStatusBadgeClass(u.status)}">${u.status}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                  <i class="fa-solid fa-location-dot text-red-500 mr-1"></i>${u.location} &bull; ${lastNote}
+                </div>
+              </div>
+              <button onclick="openInspectModal('${u.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-[10px] font-bold uppercase transition">
+                Tindak
+              </button>
+            `;
+            attEl.appendChild(row);
+          });
+        }
+      }
+
+      // 2. Aktivitas Inspeksi Terbaru
+      const recentEl = document.getElementById('dashboard-recent-list');
+      if (recentEl) {
+        const logs = [];
+        units.forEach((u) => {
+          if (Array.isArray(u.history)) {
+            u.history.forEach((h) => {
+              logs.push({
+                unitId: u.id,
+                code: u.code,
+                category: u.category,
+                location: u.location,
+                date: h.date || '-',
+                officer: h.officer || 'Petugas',
+                status: h.status || u.status,
+                note: h.note || '-'
+              });
+            });
+          }
+        });
+        logs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        const topLogs = logs.slice(0, 6);
+
+        recentEl.innerHTML = '';
+        if (topLogs.length === 0) {
+          recentEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Belum ada riwayat inspeksi.</div>`;
+        } else {
+          topLogs.forEach((log) => {
+            const item = document.createElement('div');
+            item.onclick = () => openHistoryModal(log.unitId);
+            item.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 cursor-pointer transition';
+            item.innerHTML = `
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-bold text-xs text-slate-900">${log.code}</span>
+                  <span class="text-[10px] text-slate-500 font-mono">${log.date}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 truncate mt-0.5">
+                  Oleh <strong class="text-slate-800">${log.officer}</strong> &bull; ${log.location}
+                </div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(log.status)}">${log.status}</span>
+            `;
+            recentEl.appendChild(item);
+          });
+        }
+      }
+    }
+
+    /* ============================================================
+       INSPEKSI & CHECKLIST
+    ============================================================ */
+    function renderInventory() {
+      const listEl = document.getElementById('inventory-list');
+      if (!listEl) return;
+
+      const q = (document.getElementById('search-inventory')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('filter-category')?.value || 'ALL';
+      const loc = document.getElementById('filter-location')?.value || 'ALL';
+      const st = document.getElementById('filter-status')?.value || 'ALL';
+
+      const filtered = units.filter((u) => {
+        const matchQ = !q ||
+          (u.code && u.code.toLowerCase().includes(q)) ||
+          (u.location && u.location.toLowerCase().includes(q)) ||
+          (u.detail && u.detail.toLowerCase().includes(q));
+        const matchCat = cat === 'ALL' || u.category === cat;
+        const matchLoc = loc === 'ALL' || u.location === loc;
+        const matchSt = st === 'ALL' || u.status === st;
+        return matchQ && matchCat && matchLoc && matchSt;
+      });
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-500 glass-card rounded-2xl border border-dashed border-slate-300">Tidak ada unit yang sesuai dengan filter.</div>`;
+        return;
+      }
+
+      const isAdmin = currentUser && currentUser.role === 'Administrator';
+      filtered.forEach((u) => {
+        const card = document.createElement('div');
+        card.className = 'glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 border border-slate-200 hover:border-red-300 transition';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <div class="font-mono font-extrabold text-sm text-slate-900">${u.code}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot text-red-500 mr-1"></i>${u.location}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(u.status)}">${u.status}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${getCategoryBadgeClass(u.category)}">${u.category}</span>
+              <span class="text-[10px] font-mono text-slate-400">Cek: ${u.lastInspect || '-'}</span>
+            </div>
+            <p class="text-xs text-slate-600 line-clamp-2">${u.detail || '-'}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70">
+            <button onclick="openInspectModal('${u.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg theme-btn-primary text-[10px] font-bold uppercase transition">
+              <i class="fa-solid fa-clipboard-check mr-1"></i>Inspeksi
+            </button>
+            <button onclick="openHistoryModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg theme-btn-secondary text-[10px] font-bold" title="Riwayat">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </button>
+            <button onclick="openQRModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg theme-btn-secondary text-[10px] font-bold" title="QR Code">
+              <i class="fa-solid fa-qrcode"></i>
+            </button>
+            ${isAdmin ? `<button onclick="deleteUnit('${u.id}')" class="px-2.5 py-1.5 rounded-lg theme-btn-secondary text-[10px] font-bold text-red-600 hover:bg-red-600 hover:text-white" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function openAddUnitModal() {
+      document.getElementById('form-add-unit').reset();
+      openModal('modal-add-unit');
+    }
+
+    document.getElementById('form-add-unit')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('add-code').value.trim().toUpperCase();
+      const category = document.getElementById('add-category').value;
+      const location = document.getElementById('add-location').value;
+      const detail = document.getElementById('add-detail').value.trim();
+
+      if (units.some((u) => u.code.toUpperCase() === code)) {
+        showToast(`Kode unit "${code}" sudah ada!`, 'error');
+        return;
+      }
+
+      units.unshift({
+        id: 'u_' + Date.now(),
+        code,
+        category,
+        location,
+        detail: detail || '-',
+        status: 'Baik',
+        lastInspect: '-',
+        history: []
+      });
+      saveData();
+      closeModal('modal-add-unit');
+      refreshAllViews();
+      showToast(`Unit ${code} berhasil ditambahkan.`, 'success');
+    });
+
+    function deleteUnit(id) {
+      if (!currentUser || currentUser.role !== 'Administrator') return;
+      const u = units.find((x) => x.id === id);
+      if (!u) return;
+      if (confirm(`Hapus unit "${u.code}"?`)) {
+        units = units.filter((x) => x.id !== id);
+        saveData();
+        refreshAllViews();
+        showToast(`Unit ${u.code} dihapus.`, 'warning');
+      }
+    }
+
+    function openInspectModal(id) {
+      const unit = units.find((u) => u.id === id);
+      if (!unit) return;
+
+      document.getElementById('inspect-unit-id').value = unit.id;
+      document.getElementById('inspect-unit-subtitle').textContent = `${unit.code} • ${unit.category} • ${unit.location}`;
+      document.getElementById('inspect-officer').textContent = currentUser ? currentUser.name : '-';
+      document.getElementById('inspect-notes').value = '';
+
+      const container = document.getElementById('inspect-checklist-items');
+      container.innerHTML = '';
+      const checklist = CHECKLIST_TEMPLATES[unit.category] || [];
+
+      checklist.forEach((label, idx) => {
+        const row = document.createElement('div');
+        row.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        row.innerHTML = `
+          <span class="text-xs text-slate-800 font-medium">${idx + 1}. ${label}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="cursor-pointer">
+              <input type="radio" name="chk_${idx}" value="Baik" checked class="sr-only peer" />
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 bg-white text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Baik</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="chk_${idx}" value="Perlu Perbaikan" class="sr-only peer" />
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 bg-white text-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">Perbaikan</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="chk_${idx}" value="Rusak" class="sr-only peer" />
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 bg-white text-slate-600 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition">Rusak</span>
+            </label>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      openModal('modal-inspect');
+    }
+
+    document.getElementById('form-inspect').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('inspect-unit-id').value;
+      const unit = units.find((u) => u.id === id);
+      if (!unit) return;
+
+      const checklist = CHECKLIST_TEMPLATES[unit.category] || [];
+      const items = [];
+      let hasRusak = false;
+      let hasPerbaikan = false;
+
+      checklist.forEach((label, idx) => {
+        const checked = document.querySelector(`input[name="chk_${idx}"]:checked`);
+        const result = checked ? checked.value : 'Baik';
+        if (result === 'Rusak') hasRusak = true;
+        if (result === 'Perlu Perbaikan') hasPerbaikan = true;
+        items.push({ label, result });
+      });
+
+      const finalStatus = hasRusak ? 'Rusak' : (hasPerbaikan ? 'Perlu Perbaikan' : 'Baik');
+      const today = new Date().toISOString().split('T')[0];
+      const note = document.getElementById('inspect-notes').value.trim();
+
+      const record = {
+        date: today,
+        officer: currentUser ? currentUser.name : 'Petugas',
+        status: finalStatus,
+        note: note || '-',
+        items
+      };
+
+      if (!Array.isArray(unit.history)) unit.history = [];
+      unit.history.unshift(record);
+      unit.status = finalStatus;
+      unit.lastInspect = today;
+
+      saveData();
+      closeModal('modal-inspect');
+      refreshAllViews();
+      showToast(`Inspeksi ${unit.code} disimpan (${finalStatus}).`, finalStatus === 'Baik' ? 'success' : 'warning');
+    });
+
+    /* ============================================================
+       HISTORY CARD DIGITAL
+    ============================================================ */
+    function openHistoryModal(id) {
+      const unit = units.find((u) => u.id === id);
+      if (!unit) return;
+
+      document.getElementById('history-title').textContent = unit.code;
+      document.getElementById('history-subtitle').textContent = `${CATEGORY_META[unit.category].label} • ${unit.location} (${unit.detail || '-'})`;
+
+      document.getElementById('history-meta').innerHTML = `
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${getCategoryBadgeClass(unit.category)}">${unit.category}</span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(unit.status)}">${unit.status}</span>
+        <span class="text-xs font-mono text-gray-400">Terakhir: ${unit.lastInspect || 'Belum pernah'}</span>
+      `;
+
+      document.getElementById('history-btn-inspect').onclick = () => {
+        closeModal('modal-history');
+        openInspectModal(unit.id);
+      };
+
+      const listEl = document.getElementById('history-list');
+      listEl.innerHTML = '';
+      const history = Array.isArray(unit.history) ? unit.history : [];
+
+      if (history.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">Belum ada riwayat inspeksi.</div>`;
+      } else {
+        history.forEach((h) => {
+          const itemRows = (h.items || []).map((i) => `
+            <div class="flex justify-between text-[11px] py-0.5 border-b border-slate-200/70 last:border-0">
+              <span class="text-slate-700">${i.label}</span>
+              <span class="font-bold ${i.result === 'Baik' ? 'text-emerald-700' : i.result === 'Rusak' ? 'text-red-700' : 'text-amber-700'}">${i.result}</span>
+            </div>
+          `).join('');
+
+          const card = document.createElement('div');
+          card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2';
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-900"><i class="fa-regular fa-calendar mr-1.5 text-red-600"></i>${h.date}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(h.status)}">${h.status}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">Petugas: <strong class="text-slate-800">${h.officer}</strong></div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2.5">${itemRows}</div>
+            <div class="text-[11px] text-slate-500">Catatan: <span class="text-slate-800">${h.note || '-'}</span></div>
+          `;
+          listEl.appendChild(card);
+        });
+      }
+
+      openModal('modal-history');
+    }
+
+    /* ============================================================
+       QR CODE SINGLE & SCANNER
+    ============================================================ */
+    function openQRModal(id) {
+      const unit = units.find((u) => u.id === id);
+      if (!unit) return;
+      const canvasEl = document.getElementById('modal-qr-canvas');
+      canvasEl.innerHTML = '';
+      new QRCode(canvasEl, {
+        text: unit.code,
+        width: 170,
+        height: 170,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+      document.getElementById('modal-qr-code').textContent = unit.code;
+      document.getElementById('modal-qr-info').textContent = `${unit.category} • ${unit.location}`;
+      openModal('modal-qr');
+    }
+
+    function startScanner() {
+      if (isScanning) return;
+      html5QrScanner = new Html5Qrcode('qr-reader');
+      document.getElementById('btn-start-scan').classList.add('hidden');
+      document.getElementById('btn-stop-scan').classList.remove('hidden');
+
+      html5QrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          stopScanner();
+          handleScannedCode(decodedText);
+        },
+        () => {}
+      ).then(() => {
+        isScanning = true;
+      }).catch(() => {
+        showToast('Kamera tidak tersedia atau izin ditolak.', 'error');
+        document.getElementById('btn-start-scan').classList.remove('hidden');
+        document.getElementById('btn-stop-scan').classList.add('hidden');
+      });
+    }
+
+    function stopScanner() {
+      if (html5QrScanner && isScanning) {
+        html5QrScanner.stop().then(() => {
+          html5QrScanner.clear();
+          isScanning = false;
+        }).catch(() => {});
+      }
+      document.getElementById('btn-start-scan').classList.remove('hidden');
+      document.getElementById('btn-stop-scan').classList.add('hidden');
+    }
+
+    function lookupUnitManual() {
+      const code = document.getElementById('manual-qr-input').value.trim().toUpperCase();
+      if (!code) return;
+      handleScannedCode(code);
+    }
+
+    function handleScannedCode(rawCode) {
+      const code = rawCode.trim().toUpperCase();
+      const found = units.find((u) => u.code.toUpperCase() === code);
+      if (!found) {
+        showToast(`Unit dengan kode "${code}" tidak ditemukan.`, 'error');
+        return;
+      }
+      showToast(`Unit ${found.code} ditemukan!`, 'success');
+      openHistoryModal(found.id);
+    }
+
+    /* ============================================================
+       CETAK STIKER QR
+    ============================================================ */
+    function getFilteredStickers() {
+      const cat = document.getElementById('sticker-category').value;
+      const loc = document.getElementById('sticker-location').value;
+      return units.filter((u) => (cat === 'ALL' || u.category === cat) && (loc === 'ALL' || u.location === loc));
+    }
+
+    function renderStickers() {
+      const list = getFilteredStickers();
+      const grid = document.getElementById('sticker-grid');
+      grid.innerHTML = '';
+
+      list.forEach((u) => {
+        const card = document.createElement('div');
+        card.className = 'glass-card rounded-xl p-3 text-center flex flex-col items-center';
+        const qrId = `st-qr-${u.id}`;
+        card.innerHTML = `
+          <div class="text-[9px] font-mono font-bold text-red-600 tracking-widest uppercase">OoZ &bull; HYDRANT DITJEN AHU</div>
+          <div class="bg-white p-1.5 rounded-lg border border-slate-200 my-2">
+            <div id="${qrId}"></div>
+          </div>
+          <div class="font-mono font-extrabold text-xs text-slate-900">${u.code}</div>
+          <div class="text-[10px] text-slate-500">${u.category} &bull; ${u.location}</div>
+        `;
+        grid.appendChild(card);
+
+        setTimeout(() => {
+          const target = document.getElementById(qrId);
+          if (target) {
+            new QRCode(target, { text: u.code, width: 96, height: 96, colorDark: '#000', colorLight: '#fff' });
+          }
+        }, 10);
+      });
+    }
+
+    function printStickers() {
+      const list = getFilteredStickers();
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `<div class="print-sticker-grid" id="print-sticker-container"></div>`;
+      const container = document.getElementById('print-sticker-container');
+
+      list.forEach((u) => {
+        const card = document.createElement('div');
+        card.className = 'print-sticker-card';
+        const qrId = `pr-qr-${u.id}`;
+        card.innerHTML = `
+          <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:#b91c1c;">OoZ &bull; HYDRANT DITJEN AHU</div>
+          <div id="${qrId}" style="display:inline-block;margin:8px auto;"></div>
+          <div style="font-size:13px;font-weight:800;font-family:monospace;">${u.code}</div>
+          <div style="font-size:10px;color:#333;">${u.category} | ${u.location}</div>
+        `;
+        container.appendChild(card);
+        new QRCode(document.getElementById(qrId), { text: u.code, width: 100, height: 100 });
+      });
+
+      setTimeout(() => { window.print(); }, 250);
+    }
+
+    /* ============================================================
+       LAPORAN CSV, PDF & BACKUP/RESTORE JSON
+    ============================================================ */
+    function exportCSV() {
+      const headers = ['Kode Unit', 'Kategori', 'Lokasi', 'Detail Area', 'Status', 'Inspeksi Terakhir'];
+      const rows = units.map((u) => [u.code, u.category, u.location, u.detail || '', u.status, u.lastInspect || '']);
+      const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Hydrant_Ditjen_AHU_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Laporan CSV berhasil diunduh.', 'success');
+    }
+
+    function printReportPDF() {
+      const printArea = document.getElementById('print-area');
+      const rows = units.map((u, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="font-family:monospace;font-weight:bold;">${u.code}</td>
+          <td>${u.category}</td>
+          <td>${u.location}</td>
+          <td>${u.detail || '-'}</td>
+          <td><strong>${u.status}</strong></td>
+          <td>${u.lastInspect || '-'}</td>
+        </tr>
+      `).join('');
+
+      printArea.innerHTML = `
+        <div style="padding:12px;">
+          <h2 style="margin:0;font-size:16px;text-transform:uppercase;">LAPORAN REKAP HYDRANT &amp; SIAMESE GEDUNG DITJEN AHU</h2>
+          <p style="margin:4px 0 12px;font-size:11px;color:#444;">Dicetak oleh: ${currentUser ? currentUser.name : '-'} | Tanggal: ${new Date().toLocaleDateString('id-ID')} | OoZ App</p>
+          <table class="print-report-table">
+            <thead>
+              <tr>
+                <th>No</th><th>Kode Unit</th><th>Kategori</th><th>Lokasi</th><th>Keterangan</th><th>Status</th><th>Tgl Inspeksi</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+      window.print();
+    }
+
+    function backupJSON() {
+      if (!currentUser || currentUser.role !== 'Administrator') return;
+      const payload = { exportedAt: new Date().toISOString(), app: 'HYDRANT & SIAMESE DITJEN AHU by OoZ', units, users };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_Hydrant_Ditjen_AHU_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh.', 'success');
+    }
+
+    function restoreJSON(event) {
+      if (!currentUser || currentUser.role !== 'Administrator') return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.units)) throw new Error('Format tidak valid');
+          units = parsed.units;
+          if (Array.isArray(parsed.users)) users = parsed.users;
+          saveData();
+          saveUsers();
+          refreshAllViews();
+          showToast('Database berhasil di-restore dari JSON.', 'success');
+        } catch (err) {
+          showToast('File JSON tidak valid!', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetData() {
+      if (!currentUser || currentUser.role !== 'Administrator') return;
+      if (confirm('Reset seluruh data unit ke data awal? Semua perubahan yang belum dibackup akan hilang.')) {
+        units = createSeedUnits();
+        saveData();
+        refreshAllViews();
+        showToast('Data berhasil direset ke data awal.', 'warning');
+      }
+    }
+
+    /* ============================================================
+       MANAJEMEN USER (ADMIN ONLY)
+    ============================================================ */
+    function renderUsersTable() {
+      const tbody = document.getElementById('users-table-body');
+      tbody.innerHTML = '';
+      users.forEach((u) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${u.id}</td>
+          <td class="py-2.5 px-3 text-slate-700">${u.name}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold theme-pill">${u.role}</span></td>
+          <td class="py-2.5 px-3 font-mono">
+            <span id="pwd-mask-${u.id}" data-hidden="true" data-pwd="${u.password}">••••••</span>
+            <button onclick="toggleTablePwd('${u.id}')" class="ml-2 text-slate-400 hover:text-slate-900"><i class="fa-solid fa-eye text-[11px]"></i></button>
+          </td>
+          <td class="py-2.5 px-3 text-right space-x-1">
+            <button onclick="editUser('${u.id}')" class="px-2 py-1 rounded theme-btn-secondary text-slate-700 hover:text-red-700"><i class="fa-solid fa-pen"></i></button>
+            <button onclick="deleteUser('${u.id}')" class="px-2 py-1 rounded theme-btn-secondary text-red-600 hover:bg-red-600 hover:text-white"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleTablePwd(uid) {
+      const span = document.getElementById(`pwd-mask-${uid}`);
+      if (!span) return;
+      const isHidden = span.getAttribute('data-hidden') === 'true';
+      if (isHidden) {
+        span.textContent = span.getAttribute('data-pwd');
+        span.setAttribute('data-hidden', 'false');
+      } else {
+        span.textContent = '••••••';
+        span.setAttribute('data-hidden', 'true');
+      }
+    }
+
+    function openUserModal() {
+      document.getElementById('form-user').reset();
+      document.getElementById('user-edit-mode').value = '';
+      document.getElementById('user-id').disabled = false;
+      document.getElementById('modal-user-title').textContent = 'Tambah User Baru';
+      openModal('modal-user');
+    }
+
+    function editUser(uid) {
+      const u = users.find((x) => x.id === uid);
+      if (!u) return;
+      document.getElementById('user-edit-mode').value = u.id;
+      document.getElementById('user-id').value = u.id;
+      document.getElementById('user-id').disabled = true;
+      document.getElementById('user-name').value = u.name;
+      document.getElementById('user-role').value = u.role;
+      document.getElementById('user-password').value = u.password;
+      document.getElementById('modal-user-title').textContent = `Edit User: ${u.id}`;
+      openModal('modal-user');
+    }
+
+    document.getElementById('form-user').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('user-edit-mode').value;
+      const id = document.getElementById('user-id').value.trim();
+      const name = document.getElementById('user-name').value.trim();
+      const role = document.getElementById('user-role').value;
+      const password = document.getElementById('user-password').value;
+
+      if (editId) {
+        const idx = users.findIndex((u) => u.id === editId);
+        if (idx >= 0) {
+          users[idx] = { id: editId, name, role, password };
+        }
+        showToast(`User ${editId} berhasil diperbarui.`, 'success');
+      } else {
+        if (users.some((u) => u.id === id)) {
+          showToast(`User ID "${id}" sudah digunakan.`, 'error');
+          return;
+        }
+        users.push({ id, name, role, password });
+        showToast(`User ${id} berhasil ditambahkan.`, 'success');
+      }
+
+      saveUsers();
+      closeModal('modal-user');
+      renderUsersTable();
+    });
+
+    function deleteUser(uid) {
+      if (currentUser && currentUser.id === uid) {
+        showToast('Tidak dapat menghapus akun yang sedang aktif!', 'error');
+        return;
+      }
+      if (confirm(`Hapus user "${uid}"?`)) {
+        users = users.filter((u) => u.id !== uid);
+        saveUsers();
+        renderUsersTable();
+        showToast(`User ${uid} dihapus.`, 'warning');
+      }
+    }
+
+    /* ============================================================
+       INISIALISASI APLIKASI (SPLASH 1.5s)
+    ============================================================ */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalState();
+      populateLocationSelects();
+      initFirebaseWithTimeout();
+
+      setTimeout(() => {
+        document.getElementById('splash-screen').classList.add('hidden');
+        try {
+          const savedSession = localStorage.getItem(STORAGE_KEY_SESSION);
+          if (savedSession) {
+            currentUser = JSON.parse(savedSession);
+            enterApp();
+            return;
+          }
+        } catch (e) {}
+        document.getElementById('login-screen').classList.remove('hidden');
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
